@@ -1,0 +1,255 @@
+<!-- <!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Email Verification - GymBuddy</title>
+        <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                    Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                min-height: 100vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 20px;
+            }
+
+            .container {
+                background: white;
+                border-radius: 16px;
+                padding: 48px;
+                max-width: 500px;
+                width: 100%;
+                box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+                text-align: center;
+            }
+
+            .logo {
+                font-size: 36px;
+                font-weight: bold;
+                background: linear-gradient(135deg, #ff6a13 0%, #ff8c42 100%);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                margin-bottom: 24px;
+            }
+
+            .spinner {
+                border: 4px solid #f3f3f3;
+                border-top: 4px solid #ff6a13;
+                border-radius: 50%;
+                width: 60px;
+                height: 60px;
+                animation: spin 1s linear infinite;
+                margin: 0 auto 24px;
+            }
+
+            @keyframes spin {
+                0% {
+                    transform: rotate(0deg);
+                }
+                100% {
+                    transform: rotate(360deg);
+                }
+            }
+
+            .success-icon {
+                width: 80px;
+                height: 80px;
+                margin: 0 auto 24px;
+                display: none;
+            }
+
+            .success-icon.show {
+                display: block;
+            }
+
+            .error-icon {
+                width: 80px;
+                height: 80px;
+                margin: 0 auto 24px;
+                display: none;
+            }
+
+            .error-icon.show {
+                display: block;
+            }
+
+            h1 {
+                font-size: 28px;
+                color: #1a1a1a;
+                margin-bottom: 12px;
+            }
+
+            p {
+                font-size: 16px;
+                color: #666;
+                line-height: 1.6;
+                margin-bottom: 24px;
+            }
+
+            .button {
+                display: inline-block;
+                background: linear-gradient(135deg, #ff6a13 0%, #ff8c42 100%);
+                color: white;
+                padding: 14px 32px;
+                border-radius: 28px;
+                text-decoration: none;
+                font-weight: 600;
+                font-size: 16px;
+                transition: transform 0.2s;
+            }
+
+            .button:hover {
+                transform: translateY(-2px);
+            }
+
+            .hidden {
+                display: none;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="logo">GymBuddy</div>
+
+            <!-- Loading State -->
+            <div id="loading">
+                <div class="spinner"></div>
+                <h1>Verifying Your Email</h1>
+                <p>Please wait while we verify your email address...</p>
+            </div>
+
+            <!-- Success State -->
+            <div id="success" class="hidden">
+                <svg class="success-icon show" viewBox="0 0 100 100">
+                    <circle
+                        cx="50"
+                        cy="50"
+                        r="45"
+                        fill="#10B981"
+                        opacity="0.1"
+                    />
+                    <path
+                        d="M30 50 L45 65 L70 35"
+                        stroke="#10B981"
+                        stroke-width="6"
+                        fill="none"
+                        stroke-linecap="round"
+                    />
+                </svg>
+                <h1>Email Verified!</h1>
+                <p>
+                    Your email has been successfully verified. You can now log
+                    in to your GymBuddy account.
+                </p>
+                <a href="#" class="button" id="openApp">Open GymBuddy App</a>
+            </div>
+
+            <!-- Error State -->
+            <div id="error" class="hidden">
+                <svg class="error-icon show" viewBox="0 0 100 100">
+                    <circle
+                        cx="50"
+                        cy="50"
+                        r="45"
+                        fill="#EF4444"
+                        opacity="0.1"
+                    />
+                    <path
+                        d="M35 35 L65 65 M65 35 L35 65"
+                        stroke="#EF4444"
+                        stroke-width="6"
+                        stroke-linecap="round"
+                    />
+                </svg>
+                <h1>Verification Failed</h1>
+                <p id="errorMessage">
+                    The verification link is invalid or has expired. Please try
+                    again.
+                </p>
+                <a href="#" class="button" id="retryButton">Try Again</a>
+            </div>
+        </div>
+
+        <script>
+            const urlParams = new URLSearchParams(window.location.search);
+            const token = urlParams.get("token");
+
+            async function verifyEmail() {
+                try {
+                    const response = await fetch(
+                        `/api/auth/verifyEmail?token=${token}`
+                    );
+                    const data = await response.json();
+
+                    if (data.success) {
+                        // Show success
+                        document
+                            .getElementById("loading")
+                            .classList.add("hidden");
+                        document
+                            .getElementById("success")
+                            .classList.remove("hidden");
+
+                        // Store tokens in localStorage for the app to pick up
+                        localStorage.setItem(
+                            "gymbuddy_access_token",
+                            data.data.accessToken
+                        );
+                        localStorage.setItem(
+                            "gymbuddy_refresh_token",
+                            data.data.refreshToken
+                        );
+                        localStorage.setItem(
+                            "gymbuddy_user",
+                            JSON.stringify(data.data.user)
+                        );
+                    } else {
+                        throw new Error(data.message || "Verification failed");
+                    }
+                } catch (error) {
+                    // Show error
+                    document.getElementById("loading").classList.add("hidden");
+                    document.getElementById("error").classList.remove("hidden");
+                    document.getElementById("errorMessage").textContent =
+                        error.message;
+                }
+            }
+
+            // Verify on page load
+            if (token) {
+                verifyEmail();
+            } else {
+                document.getElementById("loading").classList.add("hidden");
+                document.getElementById("error").classList.remove("hidden");
+                document.getElementById("errorMessage").textContent =
+                    "No verification token provided.";
+            }
+
+            // Handle app opening
+            document
+                .getElementById("openApp")
+                ?.addEventListener("click", (e) => {
+                    e.preventDefault();
+                    // Redirect to app store or deep link
+                    window.location.href =
+                        "https://expo.dev/@yourhandle/gymbuddy"; // Update with your actual Expo URL
+                });
+
+            document
+                .getElementById("retryButton")
+                ?.addEventListener("click", (e) => {
+                    e.preventDefault();
+                    window.location.href = "/"; // Redirect to your main website
+                });
+        </script>
+    </body>
+</html> -->
